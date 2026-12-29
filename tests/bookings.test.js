@@ -103,3 +103,24 @@ test('cancelBooking rejects when booking is already cancelled', () => {
   const all = listBookings(dataPath);
   assert.equal(all[0].cancelledAt, firstTime.toISOString());
 });
+
+test('cancelBooking rejects when booking has already started', () => {
+  const dataPath = createTempDataPath();
+  const created = createBooking(
+    {
+      roomName: 'Phòng B',
+      bookedBy: 'Trần Bình',
+      startTime: '2026-12-28T08:00:00.000Z',
+      endTime: '2026-12-28T09:30:00.000Z'
+    },
+    { dataPath, now: new Date('2026-12-27T08:00:00.000Z') }
+  );
+
+  assert.throws(
+    () => cancelBooking(created.id, { dataPath, now: new Date('2026-12-28T08:00:00.000Z') }),
+    (err) => err.statusCode === 409 && /Không thể huỷ lịch đã bắt đầu/.test(err.message)
+  );
+
+  const all = listBookings(dataPath);
+  assert.equal(all[0].status, 'booked');
+});
