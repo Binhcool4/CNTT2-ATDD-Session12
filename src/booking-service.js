@@ -1,0 +1,48 @@
+import { readBookings, writeBookings, DEFAULT_DATA_PATH } from './store.js';
+
+export class BookingError extends Error {
+  constructor(message, statusCode = 400) {
+    super(message);
+    this.name = 'BookingError';
+    this.statusCode = statusCode;
+  }
+}
+
+export function listBookings(dataPath = DEFAULT_DATA_PATH) {
+  return readBookings(dataPath);
+}
+
+export function createBooking(input, { dataPath = DEFAULT_DATA_PATH, now = new Date() } = {}) {
+  const { roomName, bookedBy, startTime, endTime } = input ?? {};
+
+  if (!roomName || !bookedBy || !startTime || !endTime) {
+    throw new BookingError('Vui lòng nhập đầy đủ phòng, người đặt, giờ bắt đầu và giờ kết thúc.', 400);
+  }
+
+  const start = new Date(startTime);
+  const end = new Date(endTime);
+
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    throw new BookingError('Thời gian không hợp lệ.', 400);
+  }
+
+  if (end <= start) {
+    throw new BookingError('Giờ kết thúc phải sau giờ bắt đầu.', 400);
+  }
+
+  const bookings = readBookings(dataPath);
+  const id = `bk-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  const booking = {
+    id,
+    roomName: String(roomName).trim(),
+    bookedBy: String(bookedBy).trim(),
+    startTime: start.toISOString(),
+    endTime: end.toISOString(),
+    status: 'booked',
+    createdAt: now.toISOString()
+  };
+
+  bookings.push(booking);
+  writeBookings(bookings, dataPath);
+  return booking;
+}

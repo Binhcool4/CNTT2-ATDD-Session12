@@ -1,0 +1,20 @@
+[
+  {
+    "id": "bk-101",
+    "roomName": "Phòng A - Tầng 2",
+    "bookedBy": "Nguyễn An",
+    "startTime": "2026-12-30T10:00:00.000Z",
+    "endTime": "2026-12-30T11:00:00.000Z",
+    "status": "booked",
+    "createdAt": "2026-12-20T08:00:00.000Z"
+  },
+  {
+    "id": "bk-102",
+    "roomName": "Phòng B - Tầng 3",
+    "bookedBy": "Trần Bình",
+    "startTime": "2026-12-28T08:00:00.000Z",
+    "endTime": "2026-12-28T09:30:00.000Z",
+    "status": "booked",
+    "createdAt": "2026-12-20T09:00:00.000Z"
+  }
+]
