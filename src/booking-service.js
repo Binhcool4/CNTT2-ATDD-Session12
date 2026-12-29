@@ -46,3 +46,28 @@ export function createBooking(input, { dataPath = DEFAULT_DATA_PATH, now = new D
   writeBookings(bookings, dataPath);
   return booking;
 }
+
+export function cancelBooking(id, { dataPath = DEFAULT_DATA_PATH, now = new Date() } = {}) {
+  const bookings = readBookings(dataPath);
+  const index = bookings.findIndex((b) => b.id === id);
+
+  if (index === -1) {
+    throw new BookingError('Không tìm thấy lịch đặt phòng.', 404);
+  }
+
+  const booking = bookings[index];
+
+  if (booking.status === 'cancelled') {
+    throw new BookingError('Lịch đặt phòng này đã được huỷ trước đó.', 409);
+  }
+
+  const updated = {
+    ...booking,
+    status: 'cancelled',
+    cancelledAt: now.toISOString()
+  };
+
+  bookings[index] = updated;
+  writeBookings(bookings, dataPath);
+  return updated;
+}
