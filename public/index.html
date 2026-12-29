@@ -64,11 +64,21 @@
       font-weight: 600;
     }
     .badge.booked { background: #dbeafe; color: #1e40af; }
+    .badge.cancelled { background: #fee2e2; color: #991b1b; }
+    button.danger {
+      background: #fff;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      cursor: pointer;
+      padding: 0.35rem 0.65rem;
+      font-size: 0.85rem;
+    }
+    button.danger:hover { background: #fee2e2; }
   </style>
 </head>
 <body>
   <h1>Đặt phòng họp</h1>
-  <p class="subtitle">Phiên bản 0.1 — Quản lý lịch đặt phòng</p>
+  <p class="subtitle">Phiên bản 0.2 — Quản lý & huỷ lịch đặt phòng</p>
 
   <div id="message" class="message" role="alert"></div>
 
@@ -105,6 +115,7 @@
           <th>Người đặt</th>
           <th>Thời gian</th>
           <th>Trạng thái</th>
+          <th>Thao tác</th>
         </tr>
       </thead>
       <tbody id="bookings-body"></tbody>
@@ -128,19 +139,38 @@
       });
     }
 
+    async function cancelBookingById(id) {
+      const res = await fetch(`/api/bookings/${encodeURIComponent(id)}/cancel`, {
+        method: 'POST'
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showMessage(data.error || 'Không thể huỷ lịch đặt phòng.', 'error');
+        return;
+      }
+      showMessage('Đã huỷ lịch đặt phòng: ' + data.booking.id, 'success');
+      await loadBookings();
+    }
+
     async function loadBookings() {
       const res = await fetch('/api/bookings');
       const data = await res.json();
       tbody.innerHTML = '';
       for (const b of data.bookings) {
+        const isCancelled = b.status === 'cancelled';
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td><code>${b.id}</code></td>
           <td>${b.roomName}</td>
           <td>${b.bookedBy}</td>
           <td>${formatTime(b.startTime)} → ${formatTime(b.endTime)}</td>
-          <td><span class="badge booked">Đã đặt</span></td>
+          <td><span class="badge ${isCancelled ? 'cancelled' : 'booked'}">${isCancelled ? 'Đã huỷ' : 'Đã đặt'}</span></td>
+          <td>${isCancelled ? '—' : `<button class="danger" data-id="${b.id}">Huỷ</button>`}</td>
         `;
+        const btn = tr.querySelector('button.danger');
+        if (btn) {
+          btn.addEventListener('click', () => cancelBookingById(b.id));
+        }
         tbody.appendChild(tr);
       }
     }

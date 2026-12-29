@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { listBookings, createBooking, BookingError } from './booking-service.js';
+import { listBookings, createBooking, cancelBooking, BookingError } from './booking-service.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
@@ -55,6 +55,13 @@ export function createServer() {
         const body = await readJsonBody(req);
         const booking = createBooking(body);
         sendJson(res, 201, { booking });
+        return;
+      }
+
+      const cancelMatch = pathname.match(/^\/api\/bookings\/([^/]+)\/cancel$/);
+      if (req.method === 'POST' && cancelMatch) {
+        const booking = cancelBooking(decodeURIComponent(cancelMatch[1]));
+        sendJson(res, 200, { booking });
         return;
       }
 

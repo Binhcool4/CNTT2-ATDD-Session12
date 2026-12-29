@@ -61,6 +61,10 @@ export function cancelBooking(id, { dataPath = DEFAULT_DATA_PATH, now = new Date
     throw new BookingError('Lịch đặt phòng này đã được huỷ trước đó.', 409);
   }
 
+  if (new Date(booking.startTime).getTime() <= now.getTime()) {
+    throw new BookingError('Không thể huỷ lịch đã bắt đầu.', 409);
+  }
+
   const updated = {
     ...booking,
     status: 'cancelled',
