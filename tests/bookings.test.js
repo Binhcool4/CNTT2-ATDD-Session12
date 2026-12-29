@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { createBooking, listBookings } from '../src/booking-service.js';
+import { createBooking, listBookings, cancelBooking } from '../src/booking-service.js';
 
 function createTempDataPath() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'booking-test-'));
@@ -47,4 +47,59 @@ test('createBooking rejects when endTime is before or equal to startTime', () =>
       ),
     /Giờ kết thúc phải sau giờ bắt đầu/
   );
+});
+
+test('cancelBooking marks an upcoming booking as cancelled without deleting it', () => {
+  const dataPath = createTempDataPath();
+  const created = createBooking(
+    {
+      roomName: 'Phòng A',
+      bookedBy: 'Nguyễn An',
+      startTime: '2026-12-30T10:00:00.000Z',
+      endTime: '2026-12-30T11:00:00.000Z'
+    },
+    { dataPath, now: new Date('2026-12-29T01:00:00.000Z') }
+  );
+
+  const now = new Date('2026-12-29T08:00:00.000Z');
+  const cancelled = cancelBooking(created.id, { dataPath, now });
+
+  assert.equal(cancelled.status, 'cancelled');
+  assert.equal(cancelled.cancelledAt, now.toISOString());
+
+  const all = listBookings(dataPath);
+  assert.equal(all.length, 1);
+  assert.equal(all[0].status, 'cancelled');
+});
+
+test('cancelBooking rejects when booking does not exist', () => {
+  const dataPath = createTempDataPath();
+  assert.throws(
+    () => cancelBooking('bk-999', { dataPath, now: new Date('2026-12-29T08:00:00.000Z') }),
+    (err) => err.statusCode === 404 && /Không tìm thấy lịch đặt phòng/.test(err.message)
+  );
+});
+
+test('cancelBooking rejects when booking is already cancelled', () => {
+  const dataPath = createTempDataPath();
+  const created = createBooking(
+    {
+      roomName: 'Phòng A',
+      bookedBy: 'Nguyễn An',
+      startTime: '2026-12-30T10:00:00.000Z',
+      endTime: '2026-12-30T11:00:00.000Z'
+    },
+    { dataPath, now: new Date('2026-12-29T01:00:00.000Z') }
+  );
+
+  const firstTime = new Date('2026-12-29T08:00:00.000Z');
+  cancelBooking(created.id, { dataPath, now: firstTime });
+
+  assert.throws(
+    () => cancelBooking(created.id, { dataPath, now: new Date('2026-12-29T09:00:00.000Z') }),
+    (err) => err.statusCode === 409 && /đã được huỷ trước đó/.test(err.message)
+  );
+
+  const all = listBookings(dataPath);
+  assert.equal(all[0].cancelledAt, firstTime.toISOString());
 });
